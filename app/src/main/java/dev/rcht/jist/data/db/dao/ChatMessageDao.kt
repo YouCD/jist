@@ -1,10 +1,17 @@
 package dev.rcht.jist.data.db.dao
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import dev.rcht.jist.data.db.entity.ChatMessageEntity
+
+/** Row returned by [ChatMessageDao.countAllByWatchedChat]. */
+data class ChatMessageCountRow(
+    @ColumnInfo(name = "watchedChatId") val watchedChatId: Long,
+    @ColumnInfo(name = "cnt") val count: Int
+)
 
 @Dao
 interface ChatMessageDao {
@@ -32,6 +39,19 @@ interface ChatMessageDao {
 
     @Query("SELECT COUNT(*) FROM chat_messages WHERE watchedChatId = :chatId")
     suspend fun countByWatchedChat(chatId: Long): Int
+
+    @Query("SELECT watchedChatId, COUNT(*) AS cnt FROM chat_messages GROUP BY watchedChatId")
+    suspend fun countAllByWatchedChat(): List<ChatMessageCountRow>
+
+    @Query(
+        """
+        SELECT m.* FROM chat_messages m
+        INNER JOIN (
+            SELECT watchedChatId, MAX(timestamp) AS maxTs FROM chat_messages GROUP BY watchedChatId
+        ) t ON m.watchedChatId = t.watchedChatId AND m.timestamp = t.maxTs
+        """
+    )
+    suspend fun getLatestForAllChats(): List<ChatMessageEntity>
 
     @Query("SELECT MAX(timestamp) FROM chat_messages WHERE watchedChatId = :chatId")
     suspend fun maxTimestampByWatchedChat(chatId: Long): Long?

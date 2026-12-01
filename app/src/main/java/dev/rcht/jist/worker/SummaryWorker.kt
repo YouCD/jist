@@ -153,7 +153,16 @@ class SummaryWorker(context: Context, params: WorkerParameters) :
                 // Per-chat scope: the global deleteOlderThan(before) would let
                 // one chat's short retention wipe other chats' history.
                 app.chatMessageRepository.deleteOlderThan(chat.id, cutoff)
-                Log.i(TAG, "Retention cleanup: ${chat.chatName} (${chat.retentionDays}d)")
+                // Purge empty shell chats: retention removed their last
+                // message and no per-chat configuration (custom prompt or
+                // summarization) justifies keeping the row. A later message
+                // from the same channel recreates the row with defaults.
+                if (app.chatMessageRepository.countByWatchedChat(chat.id) == 0 &&
+                    chat.customPrompt == null && !chat.isSummarized
+                ) {
+                    app.watchedChatRepository.deleteById(chat.id)
+                    Log.i(TAG, "Purged empty chat: ${chat.chatName}")
+                }
             }
         }
     }

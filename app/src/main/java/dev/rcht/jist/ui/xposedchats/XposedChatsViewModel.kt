@@ -74,25 +74,55 @@ class XposedChatsViewModel(
 
     init { loadData() }
 
+    private var lastLoadMs = 0L
+
     fun loadData() {
+        val now = System.currentTimeMillis()
+        // Throttle: init + ON_RESUME both fire on first tab entry; skip a
+        // full reload if one just completed.
+        if (lastLoadMs != 0L && now - lastLoadMs < 3000) return
+        lastLoadMs = now
         viewModelScope.launch(Dispatchers.IO) {
+            val t0 = System.nanoTime()
             try {
                 val sources = chatSourceRepository.getEnabled()
+                val t1 = System.nanoTime()
+                // Two bulk queries replace an N+1 fan-out: one grouped COUNT
+                // and one "latest row per chat" join. (Some chats hold
+                // thousands of messages; loading them all was wasteful.)
+                val tc = System.nanoTime()
+                val counts = chatMessageRepository.countAllByWatchedChat()
+                    .associate { it.watchedChatId to it.count }
+                val latests = chatMessageRepository.getLatestForAllChats()
+                    .distinctBy { it.watchedChatId }
+                    .associateBy { it.watchedChatId }
+                Log.d("MsgPagePerf", "bulk count+latest in ${(System.nanoTime() - tc) / 1_000_000}ms chats=${counts.size}")
                 val groups = sources.map { source ->
+                    // Filter disabled chats before touching messages.
                     val chats = watchedChatRepository.getBySource(source.id)
                         .filter { it.isEnabled }
                         .map { chat ->
-                            val messages = chatMessageRepository.getByWatchedChat(chat.id)
                             XposedChatItem(
                                 chat = chat,
                                 sourceName = source.displayName,
-                                messageCount = messages.size,
-                                latestMessage = messages.maxByOrNull { it.timestamp }
+                                messageCount = counts[chat.id] ?: 0,
+                                latestMessage = latests[chat.id]
                             )
                         }
+                        // Hide zero-message shell chats that have no per-chat
+                        // configuration — the same rows SummaryWorker purges.
+                        // Configured empty chats (prompt / summarization) stay
+                        // visible so they can still be managed.
+                        .filter {
+                            it.messageCount > 0 ||
+                                it.chat.customPrompt != null ||
+                                it.chat.isSummarized
+                        }
                         .sortedByDescending { it.latestMessage?.timestamp ?: 0L }
+                    Log.d("MsgPagePerf", "source='${source.displayName}' chats=${chats.size}")
                     XposedSourceGroup(source = source, chats = chats)
                 }.filter { it.chats.isNotEmpty() }
+                val t2 = System.nanoTime()
 
                 _uiState.value = XposedChatsState(
                     groups = groups,
@@ -103,6 +133,8 @@ class XposedChatsViewModel(
                     summarizeError = _uiState.value.summarizeError,
                     summarizingChatName = _uiState.value.summarizingChatName
                 )
+                val t3 = System.nanoTime()
+                Log.d("MsgPagePerf", "sources=${sources.size} srcQuery=${(t1 - t0) / 1_000_000}ms loop=${(t2 - t1) / 1_000_000}ms setUiState=${(t3 - t2) / 1_000_000}ms total=${(t3 - t0) / 1_000_000}ms")
             } catch (e: Exception) {
                 Log.e(TAG, "Error loading xposed chats", e)
                 _uiState.value = _uiState.value.copy(isLoading = false, isEmpty = true)

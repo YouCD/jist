@@ -1,5 +1,6 @@
 package dev.rcht.jist.ui.screens
 
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -56,6 +57,17 @@ fun XposedChatsScreen(
     var knownKeys: List<String> by rememberSaveable { mutableStateOf(ArrayList(groups.map { it.source.packageName })) }
     var expandedGroups: List<String> by rememberSaveable { mutableStateOf(ArrayList(groups.map { it.source.packageName })) }
     var pendingResummarizeChatId by remember { mutableStateOf<Long?>(null) }
+    val screenT0 = remember { System.nanoTime() }
+    val firstCompositionLogged = remember { mutableStateOf(false) }
+    if (!firstCompositionLogged.value) {
+        firstCompositionLogged.value = true
+        Log.d("MsgPagePerf", "screen composed (t0)")
+    }
+    LaunchedEffect(isLoading) {
+        if (!isLoading && groups.isNotEmpty()) {
+            Log.d("MsgPagePerf", "first list visible after ${(System.nanoTime() - screenT0) / 1_000_000}ms chats=${groups.sumOf { it.chats.size }}")
+        }
+    }
     val allKeys = groups.map { it.source.packageName }.toSet()
     LaunchedEffect(allKeys) {
         val added = allKeys - knownKeys.toSet()

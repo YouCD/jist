@@ -1,5 +1,6 @@
 package dev.rcht.jist.data.repository
 
+import dev.rcht.jist.data.db.dao.ChatMessageCountRow
 import dev.rcht.jist.data.db.dao.ChatMessageDao
 import dev.rcht.jist.data.db.entity.ChatMessageEntity
 
@@ -22,6 +23,10 @@ class ChatMessageRepository(private val dao: ChatMessageDao) {
         dao.getByChatAndTimeRange(chatAppKey, chatId, timeFrom, timeTo)
 
     suspend fun countByWatchedChat(chatId: Long): Int = dao.countByWatchedChat(chatId)
+
+    suspend fun countAllByWatchedChat(): List<ChatMessageCountRow> = dao.countAllByWatchedChat()
+
+    suspend fun getLatestForAllChats(): List<ChatMessageEntity> = dao.getLatestForAllChats()
 
     suspend fun maxTimestampByWatchedChat(chatId: Long): Long? = dao.maxTimestampByWatchedChat(chatId)
 
