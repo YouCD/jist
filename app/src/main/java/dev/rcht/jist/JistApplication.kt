@@ -84,8 +84,17 @@ class JistApplication : Application() {
             .build()
         
         // Initialize repositories
-        notificationRepository = NotificationRepository(database.notificationDao())
-        summaryRepository = SummaryRepository(database.summaryDao())
+        notificationRepository = NotificationRepository(
+            database.notificationDao(),
+            database.notificationConversationDao(),
+            database.notificationListDao(),
+            database.notificationStatsDao()
+        )
+        summaryRepository = SummaryRepository(
+            database.summaryDao(),
+            database.summaryQueryDao(),
+            database.summarySearchDao()
+        )
         appRuleRepository = AppRuleRepository(database.appRuleDao())
         llmConfigRepository = LlmConfigRepository(database.llmConfigDao())
         customPromptRepository = dev.rcht.jist.data.repository.CustomPromptRepository(database.customPromptDao())

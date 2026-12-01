@@ -58,6 +58,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.text.font.FontWeight
 
+private const val SUMMARIES_PAGE_SIZE = 20
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SummariesScreen(
@@ -79,10 +81,15 @@ fun SummariesScreen(
     var unreadExpanded by rememberSaveable { mutableStateOf(true) }
     var readExpanded by rememberSaveable { mutableStateOf(false) }
     val lazyListState = rememberLazyListState()
+    // Must match PAGE_SIZE in SummariesViewModel. Only treat "near the end" as
+    // a load-more trigger once the list holds a full page; otherwise a collapsed
+    // list (header + spacer) trivially satisfies the proximity check and the
+    // LaunchedEffect below pages backwards through old summaries in the
+    // background, making stale unread summaries surface under "未读".
     val shouldLoadMore by remember {
         derivedStateOf {
             val info = lazyListState.layoutInfo
-            info.totalItemsCount > 0 &&
+            info.totalItemsCount >= SUMMARIES_PAGE_SIZE &&
                 (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 3
         }
     }

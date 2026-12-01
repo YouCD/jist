@@ -31,16 +31,13 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build APKs
-        run: ./gradlew :app:assembleNormalDebug :app:assembleXposedDebug
+        run: ./gradlew :app:assembleXposedDebug
 
       - name: Rename APKs
         run: |
-          ls -la app/build/outputs/apk/normal/debug/app-normal-debug.apk
           ls -la app/build/outputs/apk/xposed/debug/app-xposed-debug.apk
-          cp app/build/outputs/apk/normal/debug/app-normal-debug.apk \
-             Jist-${{ github.ref_name }}.apk
           cp app/build/outputs/apk/xposed/debug/app-xposed-debug.apk \
-             Jist-xposed-${{ github.ref_name }}.apk
+             Jist-${{ github.ref_name }}.apk
 
       - name: Create Release
         uses: softprops/action-gh-release@v3

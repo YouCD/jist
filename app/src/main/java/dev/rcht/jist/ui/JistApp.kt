@@ -1,6 +1,5 @@
 package dev.rcht.jist.ui
 
-import dev.rcht.jist.BuildConfig
 import dev.rcht.jist.R
 import android.app.Application
 import androidx.compose.foundation.layout.Box
@@ -60,9 +59,7 @@ fun bottomNavItems(): List<BottomNavItem> {
         BottomNavItem(stringResource(R.string.nav_alerts), Screen.NotificationLog.route, Icons.Filled.Notifications, Icons.Outlined.Notifications),
         BottomNavItem(stringResource(R.string.watch_bottom_nav), Screen.WatchList.route, Icons.Filled.Visibility, Icons.Outlined.Visibility)
     )
-    if (BuildConfig.isXposedFlavor) {
-        items.add(1, BottomNavItem(stringResource(R.string.nav_xposed_chats), Screen.XposedChats.route, Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat))
-    }
+    items.add(1, BottomNavItem(stringResource(R.string.nav_xposed_chats), Screen.XposedChats.route, Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat))
     return items
 }
 

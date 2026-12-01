@@ -27,7 +27,7 @@ class SummaryViewsFactory(private val context: Context) : RemoteViewsService.Rem
         summaries = runBlocking {
             try {
                 val db = JistDatabase.getInstance(context)
-                db.summaryDao().getAll().take(10)
+                db.summaryQueryDao().getAll().take(10)
             } catch (e: Exception) {
                 emptyList()
             }

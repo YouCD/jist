@@ -1,10 +1,23 @@
 package dev.rcht.jist.data.repository
 
+import dev.rcht.jist.data.db.dao.NotificationConversationDao
 import dev.rcht.jist.data.db.dao.NotificationDao
+import dev.rcht.jist.data.db.dao.NotificationListDao
+import dev.rcht.jist.data.db.dao.NotificationStatsDao
 import dev.rcht.jist.data.db.entity.ConversationRow
 import dev.rcht.jist.data.db.entity.NotificationEntity
 
-class NotificationRepository(private val notificationDao: NotificationDao) {
+/**
+ * Facade over the split notification DAOs (core writes, conversation reads,
+ * bulk reads, stats). The public surface is unchanged so callers do not need
+ * to know which DAO a call is routed to.
+ */
+class NotificationRepository(
+    private val notificationDao: NotificationDao,
+    private val conversationDao: NotificationConversationDao,
+    private val listDao: NotificationListDao,
+    private val statsDao: NotificationStatsDao
+) {
     
     suspend fun insert(notification: NotificationEntity): Long {
         return notificationDao.insert(notification)
@@ -23,19 +36,19 @@ class NotificationRepository(private val notificationDao: NotificationDao) {
     }
     
     suspend fun getUnsummarizedForKey(key: String): List<NotificationEntity> {
-        return notificationDao.getUnsummarizedForKey(key)
+        return conversationDao.getUnsummarizedForKey(key)
     }
 
     suspend fun getUnsummarizedByConversationKey(key: String): List<NotificationEntity> {
-        return notificationDao.getUnsummarizedForKey(key)
+        return conversationDao.getUnsummarizedForKey(key)
     }
 
     suspend fun getAllUnsummarized(): List<NotificationEntity> {
-        return notificationDao.getAllUnsummarized()
+        return listDao.getAllUnsummarized()
     }
 
     suspend fun getAll(): List<NotificationEntity> {
-        return notificationDao.getAll()
+        return listDao.getAll()
     }
 
     suspend fun deleteByIds(ids: List<Long>) {
@@ -47,7 +60,7 @@ class NotificationRepository(private val notificationDao: NotificationDao) {
     }
 
     suspend fun getById(id: Long): NotificationEntity? {
-        return notificationDao.getById(id)
+        return conversationDao.getById(id)
     }
 
     suspend fun findByNotificationKey(pkg: String, tag: String?, nid: Int): NotificationEntity? {
@@ -59,7 +72,7 @@ class NotificationRepository(private val notificationDao: NotificationDao) {
     }
     
     suspend fun getPendingConversationKeys(minCount: Int): List<String> {
-        return notificationDao.getPendingConversationKeys(minCount)
+        return statsDao.getPendingConversationKeys(minCount)
     }
     
     suspend fun markSummarized(ids: List<Long>, summaryId: Long) {
@@ -67,11 +80,11 @@ class NotificationRepository(private val notificationDao: NotificationDao) {
     }
     
     suspend fun getRecent(limit: Int = 50, offset: Int = 0): List<NotificationEntity> {
-        return notificationDao.getRecent(limit, offset)
+        return listDao.getRecent(limit, offset)
     }
     
     suspend fun getByApp(packageName: String): List<NotificationEntity> {
-        return notificationDao.getByApp(packageName)
+        return listDao.getByApp(packageName)
     }
     
     suspend fun deleteOlderThan(timestampMs: Long) {
@@ -79,7 +92,7 @@ class NotificationRepository(private val notificationDao: NotificationDao) {
     }
     
     suspend fun count(): Int {
-        return notificationDao.count()
+        return statsDao.count()
     }
 
     suspend fun deleteAll() {
@@ -87,18 +100,18 @@ class NotificationRepository(private val notificationDao: NotificationDao) {
     }
     
     suspend fun getByConversationKey(key: String): List<NotificationEntity> {
-        return notificationDao.getByConversationKey(key)
+        return conversationDao.getByConversationKey(key)
     }
 
     suspend fun getByConversationKeyAndTimeRange(key: String, timeFrom: Long, timeTo: Long): List<NotificationEntity> {
-        return notificationDao.getByConversationKeyAndTimeRange(key, timeFrom, timeTo)
+        return conversationDao.getByConversationKeyAndTimeRange(key, timeFrom, timeTo)
     }
 
     suspend fun listConversations(): List<ConversationRow> {
-        return notificationDao.listConversations()
+        return statsDao.listConversations()
     }
 
     suspend fun oldestTimestamp(): Long? {
-        return notificationDao.oldestTimestamp()
+        return statsDao.oldestTimestamp()
     }
 }

@@ -13,6 +13,7 @@ private const val PAGE_SIZE = 20
 
 data class SummariesUiState(
     val summaries: List<SummaryEntity> = emptyList(),
+    val unreadSummaries: List<SummaryEntity> = emptyList(),
     val filteredSummaries: List<SummaryEntity> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -40,15 +41,28 @@ class SummariesViewModel(
             read.sortedByDescending { it.createdAt }
     }
 
+    /**
+     * Merges the recent-page rows with the dedicated unread query, deduped by id.
+     * Unread rows are fetched separately because they can sit anywhere in the
+     * history (e.g. a week old) while getRecent only walks the newest rows.
+     */
+    private fun buildDisplayList(page: List<SummaryEntity>, unread: List<SummaryEntity>): List<SummaryEntity> {
+        val merged = LinkedHashMap<Long, SummaryEntity>()
+        page.forEach { merged[it.id] = it }
+        unread.forEach { merged[it.id] = it }
+        return sortSummaries(merged.values.toList())
+    }
+
     private fun loadSummaries() {
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.value = _uiState.value.copy(isLoading = true)
             try {
                 val page = summaryRepository.getRecent(PAGE_SIZE, 0)
-                val sorted = sortSummaries(page)
+                val unread = summaryRepository.getUnread()
                 _uiState.value = _uiState.value.copy(
-                    summaries = sorted,
-                    filteredSummaries = sorted,
+                    summaries = page,
+                    unreadSummaries = unread,
+                    filteredSummaries = buildDisplayList(page, unread),
                     isLoading = false,
                     hasMore = page.size == PAGE_SIZE,
                     error = null
@@ -71,10 +85,10 @@ class SummariesViewModel(
             try {
                 val offset = _uiState.value.summaries.size
                 val page = summaryRepository.getRecent(PAGE_SIZE, offset)
-                val merged = sortSummaries(_uiState.value.summaries + page)
+                val mergedPage = _uiState.value.summaries + page
                 _uiState.value = _uiState.value.copy(
-                    summaries = merged,
-                    filteredSummaries = merged,
+                    summaries = mergedPage,
+                    filteredSummaries = buildDisplayList(mergedPage, _uiState.value.unreadSummaries),
                     isLoadingMore = false,
                     hasMore = page.size == PAGE_SIZE
                 )
@@ -129,10 +143,11 @@ class SummariesViewModel(
             _uiState.value = _uiState.value.copy(isRefreshing = true)
             try {
                 val page = summaryRepository.getRecent(PAGE_SIZE, 0)
-                val sorted = sortSummaries(page)
+                val unread = summaryRepository.getUnread()
                 _uiState.value = _uiState.value.copy(
-                    summaries = sorted,
-                    filteredSummaries = sorted,
+                    summaries = page,
+                    unreadSummaries = unread,
+                    filteredSummaries = buildDisplayList(page, unread),
                     isRefreshing = false,
                     hasMore = page.size == PAGE_SIZE,
                     error = null

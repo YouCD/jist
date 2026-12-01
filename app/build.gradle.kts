@@ -23,17 +23,10 @@ android {
 
     flavorDimensions += "channel"
     productFlavors {
-        create("normal") {
-            dimension = "channel"
-            applicationId = "dev.rcht.jist"
-            versionNameSuffix = ""
-            buildConfigField("boolean", "isXposedFlavor", "false")
-        }
         create("xposed") {
             dimension = "channel"
             applicationId = "dev.rcht.jist"
             versionNameSuffix = "-xposed"
-            buildConfigField("boolean", "isXposedFlavor", "true")
         }
     }
 

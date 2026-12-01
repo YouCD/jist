@@ -12,8 +12,13 @@ import dev.rcht.jist.data.db.dao.ChatMessageDao
 import dev.rcht.jist.data.db.dao.ChatSourceDao
 import dev.rcht.jist.data.db.dao.CustomPromptDao
 import dev.rcht.jist.data.db.dao.LlmConfigDao
+import dev.rcht.jist.data.db.dao.NotificationConversationDao
 import dev.rcht.jist.data.db.dao.NotificationDao
+import dev.rcht.jist.data.db.dao.NotificationListDao
+import dev.rcht.jist.data.db.dao.NotificationStatsDao
 import dev.rcht.jist.data.db.dao.SummaryDao
+import dev.rcht.jist.data.db.dao.SummaryQueryDao
+import dev.rcht.jist.data.db.dao.SummarySearchDao
 import dev.rcht.jist.data.db.dao.WatchedChatDao
 import dev.rcht.jist.data.db.dao.WatchCollectedItemDao
 import dev.rcht.jist.data.db.dao.WatchTopicDao
@@ -51,7 +56,12 @@ import dev.rcht.jist.data.db.fts.SummaryFts
 abstract class JistDatabase : RoomDatabase() {
     
     abstract fun notificationDao(): NotificationDao
+    abstract fun notificationConversationDao(): NotificationConversationDao
+    abstract fun notificationListDao(): NotificationListDao
+    abstract fun notificationStatsDao(): NotificationStatsDao
     abstract fun summaryDao(): SummaryDao
+    abstract fun summaryQueryDao(): SummaryQueryDao
+    abstract fun summarySearchDao(): SummarySearchDao
     abstract fun appRuleDao(): AppRuleDao
     abstract fun llmConfigDao(): LlmConfigDao
     abstract fun customPromptDao(): CustomPromptDao
